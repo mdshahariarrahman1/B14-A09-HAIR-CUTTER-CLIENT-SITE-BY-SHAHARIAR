@@ -1,4 +1,5 @@
 import { AboutVideoSection } from '@/components/HomePage_components/AboutVideoSection';
+import CategoriesSection from '@/components/HomePage_components/CategoriesSection';
 import HeroSection from '@/components/HomePage_components/HeroSection';
 import Navbar from '@/components/HomePage_components/Navbar';
 import PriceTable from '@/components/HomePage_components/PriceTable';
@@ -12,6 +13,7 @@ const HomePage = () => {
       <HeroSection />
       <ServiceUiCards />
       <AboutVideoSection />
+      <CategoriesSection />
       <ServicesSixPage/>
       <PriceTable />
     </div>

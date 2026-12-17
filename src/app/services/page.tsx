@@ -59,8 +59,17 @@ async function getServices(): Promise<BrowseService[]> {
   }
 }
 
-const ServicesPage = async () => {
-  const services = await getServices();
+const ServicesPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) => {
+  const [{ category }, services] = await Promise.all([
+    searchParams,
+    getServices(),
+  ]);
+  const initialCategory =
+    category && services.some((s) => s.category === category) ? category : "all";
 
   return (
     <section
@@ -96,7 +105,11 @@ const ServicesPage = async () => {
       </div>
 
       <div className="mx-auto max-w-7xl">
-        <ServicesBrowser services={services} headingClassName={heading.className} />
+        <ServicesBrowser
+          services={services}
+          headingClassName={heading.className}
+          initialCategory={initialCategory}
+        />
       </div>
     </section>
   );

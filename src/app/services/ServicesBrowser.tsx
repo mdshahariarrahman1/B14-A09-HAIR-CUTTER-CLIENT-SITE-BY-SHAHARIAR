@@ -27,12 +27,14 @@ const field =
 export default function ServicesBrowser({
   services,
   headingClassName,
+  initialCategory = "all",
 }: {
   services: BrowseService[];
   headingClassName?: string;
+  initialCategory?: string;
 }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState<Sort>("newest");
   const [page, setPage] = useState(1);
 
@@ -81,8 +83,14 @@ export default function ServicesBrowser({
         <select
           value={category}
           onChange={(e) => {
-            setCategory(e.target.value);
+            const value = e.target.value;
+            setCategory(value);
             setPage(1);
+            const url =
+              value === "all"
+                ? "/services"
+                : `/services?category=${encodeURIComponent(value)}`;
+            window.history.replaceState(null, "", url);
           }}
           className={cn(field, "md:w-52")}
         >
