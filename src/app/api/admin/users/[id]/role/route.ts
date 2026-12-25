@@ -43,23 +43,12 @@ export async function PATCH(
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const backendUrl = process.env.BACKEND_URL;
-  if (!backendUrl) {
-    return Response.json({ error: "Backend URL not configured" }, { status: 500 });
-  }
-
-  // better-auth stores _id as a 24-char hex string; the backend may use ObjectId.
+  // Express backend and better-auth share HairCutterDB.user, so a direct Mongo
+  // update is reflected by GET /users as well as the signed-in session.
   type UserDoc = { _id: ObjectId | string; role?: string };
   const idFilter: Filter<UserDoc> = {
     $or: [{ _id: id }, { _id: new ObjectId(id) }],
   };
-  const updateBackend = (role: Role) =>
-    fetch(`${backendUrl}/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role }),
-      cache: "no-store",
-    });
 
   try {
     const users = db.collection<UserDoc>("user");
@@ -76,23 +65,11 @@ export async function PATCH(
       );
     }
 
-    const backendRes = await updateBackend(targetRole);
-    if (!backendRes.ok) {
-      return Response.json(
-        { error: "Backend role update failed" },
-        { status: 502 }
-      );
-    }
-
     const mongoRes = await users.updateOne(idFilter, {
       $set: { role: targetRole },
     });
     if (!mongoRes.matchedCount) {
-      await updateBackend(currentRole).catch(() => {});
-      return Response.json(
-        { error: "MongoDB role update failed" },
-        { status: 502 }
-      );
+      return Response.json({ error: "Role update failed" }, { status: 502 });
     }
 
     return Response.json({ ok: true, role: targetRole });

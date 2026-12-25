@@ -1,14 +1,24 @@
 import Link from "next/link";
-import { Ban, CalendarCheck, Clock3, Scissors } from "lucide-react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { Ban, CalendarCheck, CheckCircle2, Clock3, Scissors } from "lucide-react";
 
 import PageHeader from "@/components/dashboard/PageHeader";
 import StatCard from "@/components/dashboard/StatCard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
-import { customerAppointments, customerStats } from "@/components/dashboard/mock-data";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { auth } from "@/lib/auth";
+import { getCustomerOverviewData } from "@/lib/dashboard-stats";
 
-export default function CustomerOverviewPage() {
+export default async function CustomerOverviewPage() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) redirect("/sign-in");
+  if (session.user.role === "admin") redirect("/dashboard/admin");
+
+  const { stats: customerStats, appointments: customerAppointments } =
+    await getCustomerOverviewData(session.user.id);
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -26,7 +36,7 @@ export default function CustomerOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {customerStats.map((stat, index) => {
-          const Icon = [Scissors, Clock3, CalendarCheck, Ban][index];
+          const Icon = [Scissors, Clock3, CalendarCheck, Ban, CheckCircle2][index];
           return <StatCard key={stat.label} {...stat} icon={Icon} />;
         })}
       </div>

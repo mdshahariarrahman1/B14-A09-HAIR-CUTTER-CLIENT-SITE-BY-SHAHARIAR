@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import AppointmentDetailPanel from "@/components/dashboard/AppointmentDetailPanel";
 import PageHeader from "@/components/dashboard/PageHeader";
 import StatusBadge from "@/components/dashboard/StatusBadge";
-import { appointments } from "@/components/dashboard/mock-data";
+import type { Appointment } from "@/components/dashboard/mock-data";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,54 @@ const filters = ["All", "Pending", "Confirmed", "Cancelled"] as const;
 type Filter = (typeof filters)[number];
 
 export default function AdminAppointmentsPage() {
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [changingId, setChangingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("All");
+
+  const loadAppointments = useCallback(async () => {
+    const res = await fetch("/api/appointments", { cache: "no-store" });
+    if (!res.ok) throw new Error("Could not load appointments");
+    const data = (await res.json()) as { appointments?: Appointment[] };
+    setAppointments(data.appointments ?? []);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/appointments", { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Could not load appointments");
+        return res.json() as Promise<{ appointments?: Appointment[] }>;
+      })
+      .then((data) => {
+        if (active) setAppointments(data.appointments ?? []);
+      })
+      .catch(() => toast.error("Could not load appointments"));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleStatus = async (
+    id: string,
+    status: "Confirmed" | "Cancelled"
+  ) => {
+    setChangingId(id);
+    try {
+      const res = await fetch(`/api/appointments/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) throw new Error("Status update failed");
+      toast.success(`Appointment ${status.toLowerCase()}`);
+      await loadAppointments();
+    } catch {
+      toast.error("Could not update appointment");
+    } finally {
+      setChangingId(null);
+    }
+  };
+
   const rows =
     filter === "All"
       ? appointments
@@ -106,10 +154,12 @@ export default function AdminAppointmentsPage() {
                         <p>{item.date}</p>
                         <p className="text-xs text-muted-foreground">{item.time}</p>
                       </TableCell>
-                      <TableCell className="max-w-40 text-xs text-muted-foreground">
+                      <TableCell className="max-w-40 truncate text-xs text-muted-foreground">
                         {item.message ?? "—"}
                       </TableCell>
-                      <TableCell>${item.price.toFixed(2)}</TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        ${item.price.toFixed(2)}
+                      </TableCell>
                       <TableCell>
                         <StatusBadge status={item.status} />
                       </TableCell>
@@ -140,6 +190,8 @@ export default function AdminAppointmentsPage() {
                           {item.status === "Pending" && (
                             <button
                               type="button"
+                              disabled={changingId === item.id}
+                              onClick={() => handleStatus(item.id, "Confirmed")}
                               className={buttonVariants({ size: "sm" })}
                             >
                               Confirm
@@ -149,6 +201,8 @@ export default function AdminAppointmentsPage() {
                             item.status === "Confirmed") && (
                             <button
                               type="button"
+                              disabled={changingId === item.id}
+                              onClick={() => handleStatus(item.id, "Cancelled")}
                               className={buttonVariants({ variant: "outline", size: "sm" })}
                             >
                               Cancel

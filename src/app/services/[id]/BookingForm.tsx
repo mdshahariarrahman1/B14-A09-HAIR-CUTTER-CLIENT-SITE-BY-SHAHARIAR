@@ -41,12 +41,16 @@ function formatMinutes(total: number): string {
 export default function BookingForm({
   serviceId,
   serviceName,
+  serviceCategory,
+  serviceImage,
   price,
   duration,
   headingClassName,
 }: {
   serviceId: string;
   serviceName: string;
+  serviceCategory?: string;
+  serviceImage?: string;
   price: number; // price for one service duration (e.g. $150 for 90 min)
   duration?: string | number | null; // e.g. "90 min"
   headingClassName?: string;
@@ -68,13 +72,14 @@ export default function BookingForm({
     const form = new FormData(e.currentTarget);
 
     try {
-      // Adjust this endpoint to your backend / API route
       const res = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           serviceId,
           serviceName,
+          serviceCategory,
+          serviceImage,
           date: form.get("date"),
           time: form.get("time"),
           sessions,

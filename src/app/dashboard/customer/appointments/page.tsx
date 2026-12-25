@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import AppointmentDetailPanel from "@/components/dashboard/AppointmentDetailPanel";
 import PageHeader from "@/components/dashboard/PageHeader";
 import StatusBadge from "@/components/dashboard/StatusBadge";
-import { customerAppointments } from "@/components/dashboard/mock-data";
+import type { Appointment } from "@/components/dashboard/mock-data";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -25,11 +26,53 @@ const filters = ["All", "Pending", "Confirmed", "Cancelled"] as const;
 type Filter = (typeof filters)[number];
 
 export default function CustomerAppointmentsPage() {
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [changingId, setChangingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("All");
+
+  const loadAppointments = useCallback(async () => {
+    const res = await fetch("/api/appointments", { cache: "no-store" });
+    if (!res.ok) throw new Error("Could not load appointments");
+    const data = (await res.json()) as { appointments?: Appointment[] };
+    setAppointments(data.appointments ?? []);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/appointments", { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Could not load appointments");
+        return res.json() as Promise<{ appointments?: Appointment[] }>;
+      })
+      .then((data) => {
+        if (active) setAppointments(data.appointments ?? []);
+      })
+      .catch(() => toast.error("Could not load appointments"));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCancel = async (id: string) => {
+    setChangingId(id);
+    try {
+      const res = await fetch(`/api/appointments/${id}/cancel`, {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error("Cancel failed");
+      toast.success("Appointment cancelled");
+      await loadAppointments();
+    } catch {
+      toast.error("Could not cancel appointment");
+    } finally {
+      setChangingId(null);
+    }
+  };
+
   const rows =
     filter === "All"
-      ? customerAppointments
-      : customerAppointments.filter((item) => item.status === filter);
+      ? appointments
+      : appointments.filter((item) => item.status === filter);
 
   return (
     <div className="space-y-6">
@@ -125,6 +168,8 @@ export default function CustomerAppointmentsPage() {
                         {item.status === "Pending" && (
                           <button
                             type="button"
+                            disabled={changingId === item.id}
+                            onClick={() => handleCancel(item.id)}
                             className={buttonVariants({ variant: "outline", size: "sm" })}
                           >
                             Cancel
@@ -132,12 +177,12 @@ export default function CustomerAppointmentsPage() {
                         )}
                         {item.status === "Confirmed" &&
                           item.paymentStatus === "Unpaid" && (
-                            <button
-                              type="button"
+                            <a
+                              href={`/api/appointments/${item.id}/pay`}
                               className={buttonVariants({ size: "sm" })}
                             >
                               Pay Now
-                            </button>
+                            </a>
                           )}
                       </div>
                     </TableCell>

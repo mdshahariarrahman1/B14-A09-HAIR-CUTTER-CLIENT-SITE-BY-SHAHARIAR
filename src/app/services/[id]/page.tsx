@@ -176,6 +176,8 @@ async function ServiceDetails({ params }: { params: Promise<{ id: string }> }) {
                 <BookingForm
                   serviceId={id}
                   serviceName={service.name}
+                  serviceCategory={service.category}
+                  serviceImage={service.image}
                   price={Number(service.price)}
                   duration={service.duration}
                   headingClassName={heading.className}

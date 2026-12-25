@@ -1,14 +1,32 @@
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, Clock3, Scissors, Users, Wallet } from "lucide-react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  Ban,
+  CalendarCheck,
+  CheckCircle2,
+  Clock3,
+  Scissors,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 import PageHeader from "@/components/dashboard/PageHeader";
 import StatCard from "@/components/dashboard/StatCard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
-import { adminStats, transactions } from "@/components/dashboard/mock-data";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { auth } from "@/lib/auth";
+import { getAdminOverviewData } from "@/lib/dashboard-stats";
 
-export default function AdminOverviewPage() {
+export default async function AdminOverviewPage() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) redirect("/sign-in");
+  if (session.user.role !== "admin") redirect("/dashboard/customer");
+
+  const { stats: adminStats, transactions } = await getAdminOverviewData();
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -33,6 +51,9 @@ export default function AdminOverviewPage() {
             Clock3,
             CheckCircle2,
             Wallet,
+            Users,
+            ShieldCheck,
+            Ban,
           ][index];
           return <StatCard key={stat.label} {...stat} icon={Icon} />;
         })}
