@@ -67,7 +67,7 @@ const outlineClasses =
 
 
 interface UserMenuProps {
-  name: string;
+  name: string | null | undefined;
   email?: string;
   image?: string | null;
   dashboardHref: string;
@@ -82,8 +82,9 @@ function UserMenu({
   onSignOut,
 }: UserMenuProps) {
   const router = useRouter();
+  const displayName = name ?? "";
 
-  const initials = name
+  const initials = displayName
     .split(" ")
     .filter(Boolean)
     .map((n) => n[0])
@@ -100,13 +101,13 @@ function UserMenu({
         )}
       >
         <Avatar className="size-10">
-          <AvatarImage src={image ?? undefined} alt={name} />
+          <AvatarImage src={image ?? undefined} alt={displayName} />
           <AvatarFallback className="bg-[#d98a2b] font-bold text-[#1a1208]">
             {initials || "U"}
           </AvatarFallback>
         </Avatar>
         <span className="hidden max-w-30 truncate text-base font-bold sm:block">
-          {name}
+          {displayName}
         </span>
         <ChevronDown className="size-4 text-[#1a1208]/60" />
       </DropdownMenuTrigger>
@@ -122,7 +123,7 @@ function UserMenu({
         {/* User name */}
         <div className="px-2 py-2">
           <p className={cn(heading.className, "truncate text-sm font-bold")}>
-            {name}
+            {displayName}
           </p>
           {email && (
             <p className="truncate text-xs text-white/50">{email}</p>

@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search, ShieldCheck, UserRound } from "lucide-react";
+import { toast } from "sonner";
 
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import type { users as mockUsers } from "@/components/dashboard/mock-data";
@@ -41,12 +43,39 @@ function RoleBadge({ role }: { role: string }) {
 }
 
 export default function UsersTable({ users }: { users: User[] }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
+  const [changingRoleId, setChangingRoleId] = useState<string | null>(null);
   const rows = users.filter((item) =>
     `${item.name} ${item.email}`
       .toLowerCase()
       .includes(query.trim().toLowerCase())
   );
+
+  const handleRoleChange = async (
+    userId: string,
+    role: "admin" | "customer"
+  ) => {
+    setChangingRoleId(userId);
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      if (!res.ok) throw new Error("Role update failed");
+      toast.success(
+        role === "admin"
+          ? "User promoted to Admin"
+          : "User demoted to Customer"
+      );
+      router.refresh();
+    } catch {
+      toast.error("Could not update user role");
+    } finally {
+      setChangingRoleId(null);
+    }
+  };
 
   return (
     <Card className="border-primary/20">
@@ -144,6 +173,35 @@ export default function UsersTable({ users }: { users: User[] }) {
                               <dd>{item.joined}</dd>
                             </div>
                           </dl>
+                          {item.role.toLowerCase() === "admin" ? (
+                            <button
+                              type="button"
+                              disabled={changingRoleId === item.id}
+                              onClick={() => handleRoleChange(item.id, "customer")}
+                              className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "mt-3"
+                              )}
+                            >
+                              {changingRoleId === item.id
+                                ? "Updating…"
+                                : "Demote to Customer"}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={changingRoleId === item.id}
+                              onClick={() => handleRoleChange(item.id, "admin")}
+                              className={cn(
+                                buttonVariants({ variant: "outline", size: "sm" }),
+                                "mt-3"
+                              )}
+                            >
+                              {changingRoleId === item.id
+                                ? "Updating…"
+                                : "Promote to Admin"}
+                            </button>
+                          )}
                         </div>
                       </details>
                       <button
